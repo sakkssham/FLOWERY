@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FLOWERY - Liquid Glass Interactive Neon Flowers</title>
+  <!-- SEO & Meta Tags -->
+  <meta name="description" content="An interactive liquid glass web application using your webcam to control neon skeleton flowers with hand gestures. Powered by MediaPipe Hands.">
+  <meta name="keywords" content="webcam, hand tracking, mediapipe, canvas, generative art, liquid glass, glassmorphism, rose, lotus, lily">
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+  <!-- Stylesheets -->
+  <link rel="stylesheet" href="style.css?v=2">
+  <!-- MediaPipe Libraries via CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
+</head>
+<body>
+  <!-- Liquid Background Gradients -->
+  <div class="fluid-background">
+    <div class="blob blob-1"></div>
+    <div class="blob blob-2"></div>
+    <div class="blob blob-3"></div>
+  </div>
+
+  <!-- Main Grid Layout -->
+  <main class="app-container">
+    
+    <!-- Left Sidebar: Controls & Catalogue -->
+    <aside class="sidebar glass-panel" id="sidebar">
+      <div class="logo-area">
+        <h1 class="logo-text">FLOWERY</h1>
+        <span class="tagline">neon skeleton flora</span>
+      </div>
+
+      <!-- Flower Catalogue -->
+      <section class="section catalogue-section">
+        <h2 class="section-title">Select Flower</h2>
+        <div class="flower-selector">
+          <button class="flower-card active" data-flower="rose" id="btn-rose">
+            <div class="flower-card-glow rose-glow"></div>
+            <div class="flower-card-content">
+              <span class="flower-emoji">🌹</span>
+              <span class="flower-name">NEON ROSE</span>
+              <span class="flower-desc">Golden ratio spirals</span>
+            </div>
+          </button>
+          
+          <button class="flower-card" data-flower="lotus" id="btn-lotus">
+            <div class="flower-card-glow lotus-glow"></div>
+            <div class="flower-card-content">
+              <span class="flower-emoji">🪷</span>
+              <span class="flower-name">NEON LOTUS</span>
+              <span class="flower-desc">Layered symmetrical rays</span>
+            </div>
+          </button>
+
+          <button class="flower-card" data-flower="lily" id="btn-lily">
+            <div class="flower-card-glow lily-glow"></div>
+            <div class="flower-card-content">
+              <span class="flower-emoji">🪻</span>
+              <span class="flower-name">NEON LILY</span>
+              <span class="flower-desc">Flared stamen skeletons</span>
+            </div>
+          </button>
+        </div>
+      </section>
+
+      <!-- Interactive Controls -->
+      <section class="section controls-section">
+        <h2 class="section-title">Visual Settings</h2>
+        
+        <div class="control-group">
+          <div class="control-label">
+            <span>Neon Glow</span>
+            <span id="val-glow">20px</span>
+          </div>
+          <input type="range" id="slider-glow" min="5" max="40" value="20" class="glass-slider">
+        </div>
+
+        <div class="control-group">
+          <div class="control-label">
+            <span>Skeleton Detail</span>
+            <span id="val-detail">High</span>
+          </div>
+          <input type="range" id="slider-detail" min="1" max="3" value="2" class="glass-slider">
+        </div>
+
+        <div class="control-group">
+          <div class="control-label">
+            <span>Particle Trail</span>
+            <span id="val-particles">Medium</span>
+          </div>
+          <input type="range" id="slider-particles" min="0" max="100" value="50" class="glass-slider">
+        </div>
+      </section>
+
+      <!-- System & Camera Settings -->
+      <section class="section camera-section">
+        <h2 class="section-title">Webcam Settings</h2>
+        
+        <div class="toggle-group">
+          <label class="switch-container">
+            <input type="checkbox" id="toggle-webcam" checked>
+            <span class="switch-slider"></span>
+          </label>
+          <span class="toggle-label">Use Camera Tracking</span>
+        </div>
+
+        <div class="toggle-group">
+          <label class="switch-container">
+            <input type="checkbox" id="toggle-mirror" checked>
+            <span class="switch-slider"></span>
+          </label>
+          <span class="toggle-label">Mirror Webcam View</span>
+        </div>
+
+        <div class="toggle-group">
+          <label class="switch-container">
+            <input type="checkbox" id="toggle-show-video">
+            <span class="switch-slider"></span>
+          </label>
+          <span class="toggle-label">Show Video Overlay</span>
+        </div>
+
+        <div class="control-group device-selection">
+          <label for="video-device-select" class="dropdown-label">Select Device</label>
+          <div class="select-wrapper">
+            <select id="video-device-select" class="glass-select">
+              <option value="">Default Camera</option>
+            </select>
+          </div>
+        </div>
+      </section>
+
+      <footer class="sidebar-footer">
+        <p>Created with Liquid Glass theme</p>
+        <button id="btn-fallback-demo" class="glass-btn">Trigger Demo Loop</button>
+      </footer>
+    </aside>
+
+    <!-- Center Canvas Area -->
+    <div class="canvas-container">
+      <!-- Loading Overlay -->
+      <div class="loading-overlay glass-panel" id="loading-overlay">
+        <div class="loader"></div>
+        <h3>Initializing MediaPipe Hands</h3>
+        <p>Please allow camera permissions if prompted.</p>
+        <div class="loader-status" id="loader-status">Awaiting camera access...</div>
+      </div>
+
+      <!-- Live Web-Camera feeds (hidden by default, used by MediaPipe) -->
+      <video id="webcam-video" autoplay playsinline muted style="position: absolute; opacity: 0; pointer-events: none; width: 640px; height: 480px; z-index: -100;"></video>
+      
+      <!-- Video PiP Overlay -->
+      <div class="video-pip-card glass-panel" id="video-pip-card">
+        <div class="pip-header">
+          <span>Camera Stream</span>
+          <span class="pip-status-dot active"></span>
+        </div>
+        <div class="pip-viewport">
+          <canvas id="video-overlay-canvas"></canvas>
+        </div>
+      </div>
+
+      <!-- Main Art Canvas -->
+      <canvas id="art-canvas"></canvas>
+
+      <!-- Corner HUD Display -->
+      <div class="hud-panel glass-panel" id="hud-panel">
+        <div class="hud-row">
+          <span class="hud-label">TRACKING STATE:</span>
+          <span class="hud-val highlight" id="hud-status">WAITING</span>
+        </div>
+        <hr class="hud-divider">
+        <div class="hud-row">
+          <span class="hud-label">HAND 1 (POS):</span>
+          <span class="hud-val" id="hud-hand1">X: 0.000, Y: 0.000</span>
+        </div>
+        <div class="hud-row">
+          <span class="hud-label">HAND 2 (BLOOM):</span>
+          <span class="hud-val" id="hud-hand2">INACTIVE</span>
+        </div>
+        <div class="hud-row">
+          <span class="hud-label">BLOOM RATIO:</span>
+          <span class="hud-val highlight-glow" id="hud-bloom">50.0%</span>
+        </div>
+        <div class="hud-row progress-container">
+          <div class="hud-progress-bar">
+            <div class="hud-progress-fill" id="hud-progress-fill" style="width: 50%;"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Action Banner/Toast -->
+      <div class="action-hint glass-panel" id="action-hint">
+        Use <strong>Hand 1</strong> to drag flowers • Pinch <strong>Hand 2</strong> to bloom/open
+      </div>
+    </div>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
